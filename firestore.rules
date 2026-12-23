@@ -1,0 +1,318 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// 1. Collection users (ID: {userId} == auth.uid) -> PII-free public Scratcher profile:
+//    uid: string (required, immutable, == userId), username: string (required, 1..50),
+//    avatarUrl: string (required, 0..2048), bio: string (required, 0..500),
+//    workingOn: string (required, 0..500), country: string (required, 0..80),
+//    roleLabel: string (required, immutable, == 'Scratcher' on client create, 1..40),
+//    joinedAt: string (required, immutable, 1..40), updatedAt: string (required, 1..40).
+// 2. Collection projects (ID: {projectId}) -> Scratch 3.0 project:
+//    title: string (1..120), instructions: string (0..4000), notesAndCredits: string (0..4000),
+//    category: string (enum), isPublic: bool, isFeatured: bool (immutable, false on client create),
+//    ownerId: string (immutable, == auth.uid on create, 1..128), authorName: string (1..80),
+//    authorAvatar: string (0..2048), thumbnailUrl: string (0..350000), projectJson: string (2..750000),
+//    remixedFromId: string (immutable, 0..128), remixedFromTitle: string (immutable, 0..120),
+//    remixedFromAuthor: string (immutable, 0..80), viewsCount/lovesCount/favoritesCount/remixCount: int (immutable, >= 0, 0 on create),
+//    createdAt: string (immutable, 1..40), updatedAt: string (1..40).
+// 3. Collection studios (ID: {studioId}) -> Curated Scratch studio:
+//    title: string (1..120), description: string (0..4000), category: string (enum),
+//    thumbnailUrl: string (0..250000), openToAll: bool, isFeatured: bool (immutable, false on create),
+//    ownerId: string (immutable, == auth.uid on create), hostName: string (1..80),
+//    projectIds: list (immutable on client, size <= 200, empty on create; mutated via server Admin SDK),
+//    followersCount: int (immutable on client, >= 0, 0 on create), createdAt: string (immutable, 1..40), updatedAt: string (1..40).
+// 4. Collection comments (ID: {commentId}) -> Project/Studio/Profile comment:
+//    targetType: string ('project'|'studio'|'user'), targetId: string (1..128), parentId: string (0..128),
+//    content: string (1..500), ownerId: string (== auth.uid), authorName: string (1..80),
+//    authorAvatar: string (0..2048), createdAt: string (1..40).
+// 5. Collection interactions (ID: {interactionId}) -> Server-managed love/favorite/follow record:
+//    ownerId: string (1..128), kind: string ('love'|'favorite'|'follow_studio'|'follow_user'),
+//    targetId: string (1..128), targetTitle: string (0..120), createdAt: string (1..40).
+// 6. Collection messages (ID: {messageId}) -> Server-created notification inbox record:
+//    recipientId: string (1..128), actorId: string (1..128), actorName: string (1..80),
+//    actorAvatar: string (0..2048), type: string (1..30), targetType: string (1..20),
+//    targetId: string (1..128), targetTitle: string (0..120), snippet: string (0..300),
+//    read: bool, createdAt: string (1..40).
+// 7. Collection backpack_items (ID: {itemId}) -> Private Scratch editor backpack asset:
+//    ownerId: string (1..128), name: string (1..120), type: string ('costume'|'sound'|'script'|'sprite'),
+//    mimeType: string (1..80), body: string (1..750000), thumbnailDataUrl: string (0..250000), createdAt: string (1..40).
+// 8. Collection project_assets (ID: {assetId}) -> Server-owned binary asset store (Admin SDK only).
+// 9. Collection news (ID: {newsId}) -> Server-managed Scratch News announcements.
+//
+// Access Matrix:
+// - users/{userId}: get/list: signed-in users; create: owner (uid == userId, roleLabel == 'Scratcher');
+//   update: owner (uid, roleLabel, joinedAt immutable); delete: never.
+// - projects/{projectId}: get/list: signed-in users where isPublic == true or ownerId == auth.uid;
+//   create: signed-in owner (counters == 0, isFeatured == false);
+//   update: owner (ownerId, isFeatured, remix attribution, counters, createdAt immutable); delete: owner.
+// - studios/{studioId}: get/list: signed-in users; create: signed-in owner (projectIds empty, followersCount == 0, isFeatured == false);
+//   update: owner (ownerId, isFeatured, projectIds, followersCount, createdAt immutable); delete: owner.
+// - comments/{commentId}: get/list: signed-in users; create: signed-in owner targeting an accessible target & matching parentId;
+//   update: never; delete: comment owner.
+// - interactions/{interactionId}: get/list: signed-in owner or kind == 'favorite'; create/update/delete: server Admin SDK only.
+// - messages/{messageId}: get/list: signed-in recipient (recipientId == auth.uid);
+//   update: recipient marking read == true only; create/delete: server Admin SDK only.
+// - backpack_items/{itemId}: get/list/create/delete: signed-in owner (ownerId == auth.uid); update: never.
+// - project_assets/{assetId}: get/list/create/update/delete: server Admin SDK only (false).
+// - news/{newsId}: get/list: signed-in users; create/update/delete: server Admin SDK only (false).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['all', 'animations', 'art', 'games', 'music', 'stories', 'tutorials'];
+    }
+
+    function isValidUser(data) {
+      let fields = ['uid', 'username', 'avatarUrl', 'bio', 'workingOn', 'country', 'roleLabel', 'joinedAt', 'updatedAt'];
+      return hasRequiredFields(data, fields)
+        && hasOnlyAllowedFields(data, fields)
+        && isBoundedString(data.uid, 1, 128)
+        && isBoundedString(data.username, 1, 50)
+        && isBoundedString(data.avatarUrl, 0, 2048)
+        && isBoundedString(data.bio, 0, 500)
+        && isBoundedString(data.workingOn, 0, 500)
+        && isBoundedString(data.country, 0, 80)
+        && isBoundedString(data.roleLabel, 1, 40)
+        && isBoundedString(data.joinedAt, 1, 40)
+        && isBoundedString(data.updatedAt, 1, 40);
+    }
+
+    function isValidProject(data) {
+      let fields = [
+        'title', 'instructions', 'notesAndCredits', 'category', 'isPublic', 'isFeatured',
+        'ownerId', 'authorName', 'authorAvatar', 'thumbnailUrl', 'projectJson',
+        'remixedFromId', 'remixedFromTitle', 'remixedFromAuthor',
+        'viewsCount', 'lovesCount', 'favoritesCount', 'remixCount',
+        'createdAt', 'updatedAt'
+      ];
+      return hasRequiredFields(data, fields)
+        && hasOnlyAllowedFields(data, fields)
+        && isBoundedString(data.title, 1, 120)
+        && isBoundedString(data.instructions, 0, 4000)
+        && isBoundedString(data.notesAndCredits, 0, 4000)
+        && isValidCategory(data.category)
+        && data.isPublic is bool
+        && data.isFeatured is bool
+        && isBoundedString(data.ownerId, 1, 128)
+        && isBoundedString(data.authorName, 1, 80)
+        && isBoundedString(data.authorAvatar, 0, 2048)
+        && isBoundedString(data.thumbnailUrl, 0, 350000)
+        && isBoundedString(data.projectJson, 2, 750000)
+        && isBoundedString(data.remixedFromId, 0, 128)
+        && isBoundedString(data.remixedFromTitle, 0, 120)
+        && isBoundedString(data.remixedFromAuthor, 0, 80)
+        && data.viewsCount is int && data.viewsCount >= 0
+        && data.lovesCount is int && data.lovesCount >= 0
+        && data.favoritesCount is int && data.favoritesCount >= 0
+        && data.remixCount is int && data.remixCount >= 0
+        && isBoundedString(data.createdAt, 1, 40)
+        && isBoundedString(data.updatedAt, 1, 40);
+    }
+
+    function isValidStudio(data) {
+      let fields = [
+        'title', 'description', 'category', 'thumbnailUrl', 'openToAll', 'isFeatured',
+        'ownerId', 'hostName', 'projectIds', 'followersCount', 'createdAt', 'updatedAt'
+      ];
+      return hasRequiredFields(data, fields)
+        && hasOnlyAllowedFields(data, fields)
+        && isBoundedString(data.title, 1, 120)
+        && isBoundedString(data.description, 0, 4000)
+        && isValidCategory(data.category)
+        && isBoundedString(data.thumbnailUrl, 0, 250000)
+        && data.openToAll is bool
+        && data.isFeatured is bool
+        && isBoundedString(data.ownerId, 1, 128)
+        && isBoundedString(data.hostName, 1, 80)
+        && data.projectIds is list && data.projectIds.size() <= 200
+        && data.followersCount is int && data.followersCount >= 0
+        && isBoundedString(data.createdAt, 1, 40)
+        && isBoundedString(data.updatedAt, 1, 40);
+    }
+
+    function isValidComment(data) {
+      let fields = [
+        'targetType', 'targetId', 'parentId', 'content',
+        'ownerId', 'authorName', 'authorAvatar', 'createdAt'
+      ];
+      return hasRequiredFields(data, fields)
+        && hasOnlyAllowedFields(data, fields)
+        && data.targetType in ['project', 'studio', 'user']
+        && isBoundedString(data.targetId, 1, 128)
+        && isBoundedString(data.parentId, 0, 128)
+        && isBoundedString(data.content, 1, 500)
+        && isBoundedString(data.ownerId, 1, 128)
+        && isBoundedString(data.authorName, 1, 80)
+        && isBoundedString(data.authorAvatar, 0, 2048)
+        && isBoundedString(data.createdAt, 1, 40);
+    }
+
+    function canCommentOnTarget(data) {
+      let validTarget =
+        (data.targetType == 'project'
+          && exists(/databases/$(database)/documents/projects/$(data.targetId))
+          && (get(/databases/$(database)/documents/projects/$(data.targetId)).data.isPublic == true
+            || get(/databases/$(database)/documents/projects/$(data.targetId)).data.ownerId == request.auth.uid))
+        || (data.targetType == 'studio'
+          && exists(/databases/$(database)/documents/studios/$(data.targetId)))
+        || (data.targetType == 'user'
+          && exists(/databases/$(database)/documents/users/$(data.targetId)));
+      let validParent =
+        data.parentId == ''
+        || (exists(/databases/$(database)/documents/comments/$(data.parentId))
+          && get(/databases/$(database)/documents/comments/$(data.parentId)).data.targetType == data.targetType
+          && get(/databases/$(database)/documents/comments/$(data.parentId)).data.targetId == data.targetId);
+      return validTarget && validParent;
+    }
+
+    function isValidMessage(data) {
+      let fields = [
+        'recipientId', 'actorId', 'actorName', 'actorAvatar',
+        'type', 'targetType', 'targetId', 'targetTitle', 'snippet', 'read', 'createdAt'
+      ];
+      return hasRequiredFields(data, fields)
+        && hasOnlyAllowedFields(data, fields)
+        && isBoundedString(data.recipientId, 1, 128)
+        && isBoundedString(data.actorId, 1, 128)
+        && isBoundedString(data.actorName, 1, 80)
+        && isBoundedString(data.actorAvatar, 0, 2048)
+        && data.type in ['love', 'favorite', 'remix', 'comment', 'follow', 'welcome']
+        && data.targetType in ['project', 'studio', 'user']
+        && isBoundedString(data.targetId, 1, 128)
+        && isBoundedString(data.targetTitle, 0, 120)
+        && isBoundedString(data.snippet, 0, 300)
+        && data.read is bool
+        && isBoundedString(data.createdAt, 1, 40);
+    }
+
+    function isValidBackpackItem(data) {
+      let fields = ['ownerId', 'name', 'type', 'mimeType', 'body', 'thumbnailDataUrl', 'createdAt'];
+      return hasRequiredFields(data, fields)
+        && hasOnlyAllowedFields(data, fields)
+        && isBoundedString(data.ownerId, 1, 128)
+        && isBoundedString(data.name, 1, 120)
+        && data.type in ['costume', 'sound', 'script', 'sprite']
+        && isBoundedString(data.mimeType, 1, 80)
+        && isBoundedString(data.body, 1, 750000)
+        && isBoundedString(data.thumbnailDataUrl, 0, 250000)
+        && isBoundedString(data.createdAt, 1, 40);
+    }
+
+    match /users/{userId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isOwner(userId)
+        && isValidUser(request.resource.data)
+        && request.resource.data.uid == userId
+        && request.resource.data.roleLabel == 'Scratcher';
+      allow update: if isOwner(userId)
+        && isValidUser(request.resource.data)
+        && areImmutableFieldsUnchanged(['uid', 'roleLabel', 'joinedAt']);
+      allow delete: if false;
+    }
+
+    match /projects/{projectId} {
+      allow get, list: if isAuthenticated()
+        && (resource.data.isPublic == true || resource.data.ownerId == request.auth.uid);
+      allow create: if isAuthenticated()
+        && isValidProject(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.isFeatured == false
+        && request.resource.data.viewsCount == 0
+        && request.resource.data.lovesCount == 0
+        && request.resource.data.favoritesCount == 0
+        && request.resource.data.remixCount == 0;
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && isValidProject(request.resource.data)
+        && areImmutableFieldsUnchanged([
+          'ownerId', 'isFeatured', 'remixedFromId', 'remixedFromTitle', 'remixedFromAuthor',
+          'viewsCount', 'lovesCount', 'favoritesCount', 'remixCount', 'createdAt'
+        ]);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /studios/{studioId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && isValidStudio(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.isFeatured == false
+        && request.resource.data.projectIds.size() == 0
+        && request.resource.data.followersCount == 0;
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && isValidStudio(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'isFeatured', 'projectIds', 'followersCount', 'createdAt']);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /comments/{commentId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && isValidComment(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && canCommentOnTarget(request.resource.data);
+      allow update: if false;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /interactions/{interactionId} {
+      allow get, list: if isAuthenticated()
+        && (resource.data.ownerId == request.auth.uid || resource.data.kind == 'favorite');
+      allow create, update, delete: if false;
+    }
+
+    match /messages/{messageId} {
+      allow get, list: if isAuthenticated() && resource.data.recipientId == request.auth.uid;
+      allow create: if false;
+      allow update: if isAuthenticated()
+        && resource.data.recipientId == request.auth.uid
+        && isValidMessage(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read == true;
+      allow delete: if false;
+    }
+
+    match /backpack_items/{itemId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && isValidBackpackItem(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /project_assets/{assetId} {
+      allow read, write: if false;
+    }
+
+    match /news/{newsId} {
+      allow get, list: if isAuthenticated();
+      allow create, update, delete: if false;
+    }
+  }
+}

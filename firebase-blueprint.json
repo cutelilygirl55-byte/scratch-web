@@ -1,0 +1,242 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "Scratcher Profile",
+      "description": "Public Scratcher profile information displayed on /users/{userId}",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "username": { "type": "string", "maxLength": 50 },
+        "avatarUrl": { "type": "string", "maxLength": 2048 },
+        "bio": { "type": "string", "maxLength": 500 },
+        "workingOn": { "type": "string", "maxLength": 500 },
+        "country": { "type": "string", "maxLength": 80 },
+        "roleLabel": { "type": "string", "maxLength": 40 },
+        "joinedAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["uid", "username", "avatarUrl", "bio", "workingOn", "country", "roleLabel", "joinedAt", "updatedAt"]
+    },
+    "ScratchProject": {
+      "title": "Scratch 3.0 Project",
+      "description": "Interactive Scratch 3.0 project with serialized VM JSON, metadata, and community stats",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "instructions": { "type": "string", "maxLength": 4000 },
+        "notesAndCredits": { "type": "string", "maxLength": 4000 },
+        "category": { "type": "string", "maxLength": 30 },
+        "isPublic": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 80 },
+        "authorAvatar": { "type": "string", "maxLength": 2048 },
+        "thumbnailUrl": { "type": "string", "maxLength": 350000 },
+        "projectJson": { "type": "string", "maxLength": 750000 },
+        "remixedFromId": { "type": "string", "maxLength": 128 },
+        "remixedFromTitle": { "type": "string", "maxLength": 120 },
+        "remixedFromAuthor": { "type": "string", "maxLength": 80 },
+        "viewsCount": { "type": "integer" },
+        "lovesCount": { "type": "integer" },
+        "favoritesCount": { "type": "integer" },
+        "remixCount": { "type": "integer" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": [
+        "title",
+        "instructions",
+        "notesAndCredits",
+        "category",
+        "isPublic",
+        "isFeatured",
+        "ownerId",
+        "authorName",
+        "authorAvatar",
+        "thumbnailUrl",
+        "projectJson",
+        "remixedFromId",
+        "remixedFromTitle",
+        "remixedFromAuthor",
+        "viewsCount",
+        "lovesCount",
+        "favoritesCount",
+        "remixCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScratchStudio": {
+      "title": "Scratch Studio",
+      "description": "Curated gallery of Scratch projects with comments and followers",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 4000 },
+        "category": { "type": "string", "maxLength": 30 },
+        "thumbnailUrl": { "type": "string", "maxLength": 250000 },
+        "openToAll": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "hostName": { "type": "string", "maxLength": 80 },
+        "projectIds": { "type": "array" },
+        "followersCount": { "type": "integer" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": [
+        "title",
+        "description",
+        "category",
+        "thumbnailUrl",
+        "openToAll",
+        "isFeatured",
+        "ownerId",
+        "hostName",
+        "projectIds",
+        "followersCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScratchComment": {
+      "title": "Community Comment",
+      "description": "Comment or reply posted on a project, studio, or user profile",
+      "type": "object",
+      "properties": {
+        "targetType": { "type": "string", "maxLength": 20 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "parentId": { "type": "string", "maxLength": 128 },
+        "content": { "type": "string", "maxLength": 500 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 80 },
+        "authorAvatar": { "type": "string", "maxLength": 2048 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["targetType", "targetId", "parentId", "content", "ownerId", "authorName", "authorAvatar", "createdAt"]
+    },
+    "UserInteraction": {
+      "title": "User Interaction",
+      "description": "Love, favorite, studio follow, or user follow record",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "kind": { "type": "string", "maxLength": 30 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "targetTitle": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "kind", "targetId", "targetTitle", "createdAt"]
+    },
+    "ScratchMessage": {
+      "title": "Scratcher Notification Message",
+      "description": "Activity inbox notification for loves, favorites, remixes, comments, and follows",
+      "type": "object",
+      "properties": {
+        "recipientId": { "type": "string", "maxLength": 128 },
+        "actorId": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 80 },
+        "actorAvatar": { "type": "string", "maxLength": 2048 },
+        "type": { "type": "string", "maxLength": 30 },
+        "targetType": { "type": "string", "maxLength": 20 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "targetTitle": { "type": "string", "maxLength": 120 },
+        "snippet": { "type": "string", "maxLength": 300 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": [
+        "recipientId",
+        "actorId",
+        "actorName",
+        "actorAvatar",
+        "type",
+        "targetType",
+        "targetId",
+        "targetTitle",
+        "snippet",
+        "read",
+        "createdAt"
+      ]
+    },
+    "BackpackItem": {
+      "title": "Editor Backpack Item",
+      "description": "Saved sprite, costume, script, or sound in a Scratcher's editor backpack",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "type": { "type": "string", "maxLength": 20 },
+        "mimeType": { "type": "string", "maxLength": 80 },
+        "body": { "type": "string", "maxLength": 750000 },
+        "thumbnailDataUrl": { "type": "string", "maxLength": 250000 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "name", "type", "mimeType", "body", "thumbnailDataUrl", "createdAt"]
+    },
+    "ProjectAsset": {
+      "title": "Custom Project Asset",
+      "description": "Custom vector/bitmap costume or recorded WAV audio asset referenced by md5ext",
+      "type": "object",
+      "properties": {
+        "md5ext": { "type": "string", "maxLength": 100 },
+        "contentType": { "type": "string", "maxLength": 80 },
+        "dataBase64": { "type": "string", "maxLength": 950000 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["md5ext", "contentType", "dataBase64", "ownerId", "createdAt"]
+    },
+    "ScratchNews": {
+      "title": "Scratch News Item",
+      "description": "Official news and announcements displayed on the Scratch splash page",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "url": { "type": "string", "maxLength": 200 },
+        "iconUrl": { "type": "string", "maxLength": 300 },
+        "publishedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["title", "summary", "url", "iconUrl", "publishedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Public Scratcher profiles"
+    },
+    "/projects/{projectId}": {
+      "schema": "ScratchProject",
+      "description": "Shared and unshared Scratch 3.0 projects"
+    },
+    "/studios/{studioId}": {
+      "schema": "ScratchStudio",
+      "description": "Curated Scratch studios"
+    },
+    "/comments/{commentId}": {
+      "schema": "ScratchComment",
+      "description": "Comments on projects, studios, and user profiles"
+    },
+    "/interactions/{interactionId}": {
+      "schema": "UserInteraction",
+      "description": "Loves, favorites, and follows"
+    },
+    "/messages/{messageId}": {
+      "schema": "ScratchMessage",
+      "description": "User activity notifications"
+    },
+    "/backpack_items/{itemId}": {
+      "schema": "BackpackItem",
+      "description": "User backpack assets in Scratch editor"
+    },
+    "/project_assets/{assetId}": {
+      "schema": "ProjectAsset",
+      "description": "Custom uploaded or drawn costumes and recorded sounds"
+    },
+    "/news/{newsId}": {
+      "schema": "ScratchNews",
+      "description": "Scratch News announcements"
+    }
+  }
+}
