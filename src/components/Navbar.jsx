@@ -71,9 +71,11 @@ export default function Navbar() {
             <NavLink to="/ideas" id="nav-ideas-link" className="nav-item-link">
               Ideas
             </NavLink>
-            <NavLink to="/about" id="nav-about-link" className="nav-item-link">
-              About
-            </NavLink>
+            {!currentUser && (
+              <NavLink to="/about" id="nav-about-link" className="nav-item-link">
+                About
+              </NavLink>
+            )}
           </div>
 
           <form className="nav-search-form" onSubmit={onSubmitSearch} role="search">
@@ -84,7 +86,7 @@ export default function Navbar() {
               id="nav-search-input"
               type="search"
               className="nav-search-input"
-              placeholder="Search projects & studios"
+              placeholder="Search"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
             />

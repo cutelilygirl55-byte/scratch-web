@@ -58,30 +58,13 @@ export default function HomePage() {
           <div className="splash-top-grid">
             <div className="scratch-box" style={{ marginBottom: 0 }}>
               <div className="scratch-box-header">
-                <h2>
-                  Welcome back, {userProfile?.username || currentUser.displayName || 'Scratcher'}!
-                </h2>
-                <Link to="/projects/editor" className="btn-scratch btn-orange" style={{ padding: '6px 12px' }}>
-                  + New Project
-                </Link>
+                <h2>What&apos;s Happening?</h2>
               </div>
               <div className="scratch-box-body">
                 {myMessages.length === 0 ? (
-                  <div>
-                    <p style={{ margin: '0 0 12px', fontWeight: 700 }}>
-                      What&apos;s Happening: Updates from Scratchers, projects, and studios you interact with will appear here!
-                    </p>
-                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                      <Link to="/projects/editor" className="btn-scratch btn-blue">
-                        Open Scratch 3.0 Editor
-                      </Link>
-                      <Link to="/mystuff" className="btn-scratch btn-outline">
-                        Go to My Stuff
-                      </Link>
-                      <Link to="/ideas" className="btn-scratch btn-outline">
-                        Try a Tutorial
-                      </Link>
-                    </div>
+                  <div className="whats-happening-empty">
+                    <p>This is where you will see updates from Scratchers you follow</p>
+                    <Link to="/explore">Check out some Scratchers you might like to follow</Link>
                   </div>
                 ) : (
                   <ul className="news-list">
@@ -121,8 +104,8 @@ export default function HomePage() {
             <div className="scratch-box" style={{ marginBottom: 0 }}>
               <div className="scratch-box-header">
                 <h2>Scratch News</h2>
-                <Link to="/ideas" style={{ fontWeight: 800, fontSize: '0.86rem' }}>
-                  View Tutorials
+                <Link to="/ideas" className="box-header-link">
+                  View All
                 </Link>
               </div>
               <div className="scratch-box-body">
