@@ -127,6 +127,7 @@ export default function HomePage() {
               </div>
               <div className="scratch-box-body">
                 <ul className="news-list">
+                  {newsItems.length === 0 && <li className="news-item"><p>No news yet.</p></li>}
                   {newsItems.map((n) => (
                     <li key={n.id} className="news-item">
                       <img src={n.iconUrl} alt="" className="news-icon" />
@@ -159,8 +160,20 @@ export default function HomePage() {
           </div>
         )}
 
+        {publicProjects.length === 0 && (
+          <section className="scratch-box">
+            <div className="scratch-box-body empty-community">
+              <img src="/images/emoji/meow.png" alt="" width="64" />
+              <h3>No shared projects yet</h3>
+              <p>Be the first! Make something in the editor and click Share.</p>
+              <Link to="/projects/editor" className="btn-scratch btn-orange">Start Creating</Link>
+            </div>
+          </section>
+        )}
+
         {/* Featured Projects */}
-        <section className="scratch-box">
+        {publicProjects.length > 0 && (
+<section className="scratch-box">
           <div className="scratch-box-header">
             <h2>Featured Projects</h2>
             <Link to="/explore" style={{ fontWeight: 800, fontSize: '0.9rem' }}>
@@ -177,9 +190,11 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+        )}
 
         {/* Featured Studios */}
-        <section className="scratch-box">
+        {studios.length > 0 && (
+<section className="scratch-box">
           <div className="scratch-box-header">
             <h2>Featured Studios</h2>
             <Link to="/explore?tab=studios" style={{ fontWeight: 800, fontSize: '0.9rem' }}>
@@ -194,6 +209,7 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+        )}
 
         {/* Scratch Design Studio */}
         {designStudio && designStudioProjects.length > 0 && (
@@ -215,7 +231,8 @@ export default function HomePage() {
         )}
 
         {/* What the Community is Loving */}
-        <section className="scratch-box">
+        {topLovedProjects.length > 0 && (
+<section className="scratch-box">
           <div className="scratch-box-header">
             <h2>What the Community is Loving</h2>
             <Link to="/explore?sort=popular" style={{ fontWeight: 800, fontSize: '0.9rem' }}>
@@ -230,9 +247,11 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+        )}
 
         {/* Recent Community Creations & Remixes */}
-        <section className="scratch-box">
+        {recentCommunity.length > 0 && (
+<section className="scratch-box">
           <div className="scratch-box-header">
             <h2>
               {remixedProjects.length > 0
@@ -251,6 +270,7 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+        )}
 
         {/* Scratch News box for signed-out visitors */}
         {!currentUser && newsItems.length > 0 && (

@@ -119,8 +119,9 @@ export default function ScratchGuiHost({
         const scratchStorage = new GUI.ScratchStorage();
 
         // Cache default Scratch Cat project ('0')
-        const defaultAssets = GUI.buildDefaultProject();
-        defaultAssets.forEach((asset) => {
+        const fallbackTranslator = (msg, vals) =>
+          String(msg?.defaultMessage || '').replace(/\{(\w+)\}/g, (_, k) => (vals && vals[k] != null ? vals[k] : ''));
+        const cacheDefault = (translator) => GUI.buildDefaultProject(translator || fallbackTranslator).forEach((asset) => {
           scratchStorage.builtinHelper._store(
             scratchStorage.AssetType[asset.assetType],
             scratchStorage.DataFormat[asset.dataFormat],
@@ -128,6 +129,7 @@ export default function ScratchGuiHost({
             asset.id
           );
         });
+        cacheDefault();
 
         // Custom Firestore + API helper for Project JSON & painted/recorded binary assets
         const cloudHelper = {
@@ -269,7 +271,7 @@ export default function ScratchGuiHost({
           setProjectMetadata: () => {},
           setAssetHost: () => {},
           setBackpackHost: () => {},
-          setTranslatorFunction: () => {},
+          setTranslatorFunction: (t) => cacheDefault(t),
           getLibraryAssetUrl: (assetId, dataFormat) =>
             `/internalapi/asset/${assetId}.${dataFormat}/get/`,
           saveProject: async (targetProjectId, vmState, params = {}) => {
@@ -384,8 +386,8 @@ export default function ScratchGuiHost({
       projectId: effectiveId,
       projectTitle: projectMeta?.title || 'Untitled',
       canEditTitle: mode === 'editor' && (!isRealSavedProject || userOwnsProject),
-      canSave: mode === 'editor' && (!isRealSavedProject || userOwnsProject),
-      canCreateNew: mode === 'editor',
+      canSave: mode === 'editor' && Boolean(currentUser) && (!isRealSavedProject || userOwnsProject),
+      canCreateNew: mode === 'editor' && Boolean(currentUser),
       canCreateCopy: mode === 'editor' && isRealSavedProject && Boolean(currentUser && userOwnsProject),
       canRemix: mode === 'editor' && isRealSavedProject && !userOwnsProject,
       canShare: mode === 'editor' && isRealSavedProject && userOwnsProject && !isShared,
@@ -424,6 +426,10 @@ export default function ScratchGuiHost({
               }
             ]
           : []
+      },
+      renderLogin: () => null,
+      onToggleLoginOpen: () => {
+        latestPropsRef.current.requireSignIn();
       },
       onClickLogin: () => {
         latestPropsRef.current.requireSignIn();

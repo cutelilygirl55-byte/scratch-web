@@ -91,15 +91,6 @@ export default function Navbar() {
           </form>
 
           <div className="nav-right">
-            <button
-              type="button"
-              id="nav-color-mode-btn"
-              className="nav-theme-pill"
-              onClick={() => setClassicBlueNav((v) => !v)}
-              title="Switch between Scratch Purple and Classic Scratch Blue header"
-            >
-              {classicBlueNav ? 'Purple Bar' : 'Classic Blue'}
-            </button>
 
             {currentUser ? (
               <>

@@ -87,36 +87,26 @@ async function verifyBearerToken(req) {
   }
 }
 
-// Seed initial Scratch projects, studios, ScratchTeam profiles, comments, and news into Firestore once
+// No fake/demo content: purge any previously seeded demo docs once, then only real user content is shown.
 let seedPromise = null;
 async function ensureSeeded() {
   if (seedPromise) return seedPromise;
   seedPromise = (async () => {
     try {
-      const existing = await adminDb.collection('projects').doc('seeded_cat_dash').get();
-      if (existing.exists) return;
-
       const batch = adminDb.batch();
-      for (const u of SEED_USERS) {
-        batch.set(adminDb.collection('users').doc(u.id), u.data, { merge: true });
-      }
-      for (const p of SEED_PROJECTS) {
-        batch.set(adminDb.collection('projects').doc(p.id), p.data, { merge: true });
-      }
-      for (const s of SEED_STUDIOS) {
-        batch.set(adminDb.collection('studios').doc(s.id), s.data, { merge: true });
-      }
-      for (const c of SEED_COMMENTS) {
-        batch.set(adminDb.collection('comments').doc(c.id), c.data, { merge: true });
-      }
-      for (const n of SEED_NEWS) {
-        batch.set(adminDb.collection('news').doc(n.id), n.data, { merge: true });
+      const purge = [
+        ['users', SEED_USERS],
+        ['projects', SEED_PROJECTS],
+        ['studios', SEED_STUDIOS],
+        ['comments', SEED_COMMENTS],
+        ['news', SEED_NEWS]
+      ];
+      for (const [col, list] of purge) {
+        for (const item of list) batch.delete(adminDb.collection(col).doc(item.id));
       }
       await batch.commit();
-      console.log('Seeded starter Scratch projects, studios, and news into Firestore.');
     } catch (err) {
-      console.error('Firestore seed warning:', err.message);
-      seedPromise = null;
+      console.error('Demo purge warning:', err.message);
     }
   })();
   return seedPromise;
