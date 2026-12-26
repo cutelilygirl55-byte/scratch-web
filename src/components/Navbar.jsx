@@ -18,8 +18,24 @@ export default function Navbar() {
   const [logoHover, setLogoHover] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [studentBannerDismissed, setStudentBannerDismissed] = useState(() => {
+    try {
+      return localStorage.getItem('scratch_student_banner_dismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
+
+  function dismissStudentBanner() {
+    setStudentBannerDismissed(true);
+    try {
+      localStorage.setItem('scratch_student_banner_dismissed', '1');
+    } catch {
+      // ignore
+    }
+  }
 
   useEffect(() => {
     function handleOutside(e) {
@@ -196,6 +212,29 @@ export default function Navbar() {
           </div>
         </nav>
       </header>
+
+      {!studentBannerDismissed && (
+        <div className="student-warning-banner" role="region" aria-label="Student account reminder">
+          <div className="student-warning-inner">
+            <div className="student-warning-text">
+              <strong>An important reminder about student accounts</strong>
+              <p>
+                Using a student account? Don&apos;t lose your stuff! Student accounts are temporary. See{' '}
+                <Link to="/about">this Help Desk article</Link> for details about student accounts and how
+                to make a new account outside of your classroom.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="student-warning-close"
+              onClick={dismissStudentBanner}
+              aria-label="Close reminder"
+            >
+              &times;
+            </button>
+          </div>
+        </div>
+      )}
 
       {authBanner && (
         <div className="auth-alert-banner" role="alert">
