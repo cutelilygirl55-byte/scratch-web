@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useScratch } from '../context/ScratchContext';
+import { resendVerificationEmail } from '../firebase';
 
 export default function Navbar() {
   const {
@@ -18,6 +19,8 @@ export default function Navbar() {
   const [logoHover, setLogoHover] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmBannerDismissed, setConfirmBannerDismissed] = useState(false);
+  const [confirmSentMsg, setConfirmSentMsg] = useState('');
   const [studentBannerDismissed, setStudentBannerDismissed] = useState(() => {
     try {
       return localStorage.getItem('scratch_student_banner_dismissed') === '1';
@@ -228,6 +231,42 @@ export default function Navbar() {
               className="student-warning-close"
               onClick={dismissStudentBanner}
               aria-label="Close reminder"
+            >
+              &times;
+            </button>
+          </div>
+        </div>
+      )}
+
+      {currentUser && !currentUser.emailVerified && !confirmBannerDismissed && (
+        <div className="confirm-email-banner" role="region" aria-label="Confirm your email">
+          <div className="confirm-email-inner">
+            <span>
+              <button
+                type="button"
+                className="confirm-email-link"
+                onClick={async () => {
+                  try {
+                    await resendVerificationEmail();
+                    setConfirmSentMsg('Verification link sent! Check your inbox.');
+                  } catch {
+                    setConfirmSentMsg('Please wait a moment before resending.');
+                  }
+                }}
+              >
+                Confirm your email
+              </button>{' '}
+              to enable sharing.{' '}
+              <Link to="/about" className="confirm-email-link">
+                Having trouble?
+              </Link>
+              {confirmSentMsg && <span className="confirm-email-status"> &mdash; {confirmSentMsg}</span>}
+            </span>
+            <button
+              type="button"
+              className="confirm-email-close"
+              onClick={() => setConfirmBannerDismissed(true)}
+              aria-label="Close"
             >
               &times;
             </button>

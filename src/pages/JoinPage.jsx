@@ -100,7 +100,7 @@ export default function JoinPage() {
     }
     setBusy(true);
     try {
-      await signUpWithUsernamePassword(username.trim(), password);
+      await signUpWithUsernamePassword(username.trim(), password, email.trim());
       setStep(6);
     } catch (err) {
       const code = err?.code || '';
@@ -359,6 +359,11 @@ export default function JoinPage() {
                 <p className="join-welcome-text">
                   You&apos;re now logged in! You can start exploring and creating projects.
                 </p>
+                {email && (
+                  <p className="join-welcome-text" style={{ marginTop: 12 }}>
+                    Want to share and comment? Click the link on the email we sent to {email}.
+                  </p>
+                )}
               </div>
               <button
                 type="button"

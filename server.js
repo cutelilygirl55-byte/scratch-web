@@ -117,6 +117,41 @@ app.get('/api/health', async (_req, res) => {
   res.json({ ok: true });
 });
 
+app.get('/api/auth/resolve-username', async (req, res) => {
+  try {
+    const raw = String(req.query.username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+    if (!raw) return res.status(400).json({ error: 'Invalid username' });
+    const snap = await adminDb.collection('usernames').doc(raw).get();
+    if (snap.exists && snap.data().email) {
+      return res.json({ email: snap.data().email });
+    }
+    return res.json({ email: `${raw}@scratch-web.local` });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/auth/register-username', async (req, res) => {
+  try {
+    const caller = await verifyBearerToken(req);
+    if (!caller) return res.status(401).json({ error: 'Unauthorized' });
+    const raw = String(req.body?.username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+    if (!raw || !caller.email) return res.status(400).json({ error: 'Invalid username or email' });
+    await adminDb.collection('usernames').doc(raw).set(
+      {
+        uid: caller.uid,
+        username: String(req.body?.username || '').trim(),
+        email: caller.email,
+        updatedAt: new Date().toISOString()
+      },
+      { merge: true }
+    );
+    return res.json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
 // Public read-only endpoints backed directly by Firestore for signed-out visitors
 app.get('/api/public/catalog', async (_req, res) => {
   try {

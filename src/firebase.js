@@ -4,6 +4,8 @@ import {
   getAuth,
   GoogleAuthProvider,
   OAuthProvider,
+  sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   updateProfile
@@ -92,12 +94,24 @@ function toAuthEmail(usernameOrEmail) {
 }
 
 export async function signInWithUsernamePassword(usernameOrEmail, password) {
-  const email = toAuthEmail(usernameOrEmail);
+  let email;
+  const cleaned = String(usernameOrEmail || '').trim();
+  if (cleaned.includes('@')) {
+    email = cleaned.toLowerCase();
+  } else {
+    try {
+      const res = await fetch(`/api/auth/resolve-username?username=${encodeURIComponent(cleaned)}`);
+      const data = res.ok ? await res.json() : null;
+      email = data?.email || toAuthEmail(cleaned);
+    } catch {
+      email = toAuthEmail(cleaned);
+    }
+  }
   const cred = await signInWithEmailAndPassword(auth, email, password);
   return cred.user;
 }
 
-export async function signUpWithUsernamePassword(username, password) {
+export async function signUpWithUsernamePassword(username, password, realEmail = '') {
   const displayName = String(username || '').trim().replace(/\s+/g, '');
   if (displayName.length < 3) {
     throw new Error('Username must be at least 3 characters.');
@@ -105,8 +119,45 @@ export async function signUpWithUsernamePassword(username, password) {
   if (!password || password.length < 6) {
     throw new Error('Password must be at least 6 characters.');
   }
-  const email = toAuthEmail(displayName);
+  const email = realEmail && realEmail.includes('@') ? realEmail.trim().toLowerCase() : toAuthEmail(displayName);
   const cred = await createUserWithEmailAndPassword(auth, email, password);
   await updateProfile(cred.user, { displayName });
+  try {
+    const token = await cred.user.getIdToken();
+    await fetch('/api/auth/register-username', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ username: displayName })
+    });
+  } catch {
+    // Non-blocking
+  }
+  if (realEmail && realEmail.includes('@')) {
+    try {
+      await sendEmailVerification(cred.user);
+    } catch {
+      // Non-blocking
+    }
+  }
   return cred.user;
+}
+
+export async function resendVerificationEmail() {
+  if (!auth.currentUser) throw new Error('Not signed in');
+  await sendEmailVerification(auth.currentUser);
+}
+
+export async function sendPasswordResetForUser(usernameOrEmail) {
+  const cleaned = String(usernameOrEmail || '').trim();
+  if (!cleaned) throw new Error('Enter your username or email first.');
+  let email = cleaned;
+  if (!cleaned.includes('@')) {
+    const res = await fetch(`/api/auth/resolve-username?username=${encodeURIComponent(cleaned)}`);
+    const data = res.ok ? await res.json() : null;
+    email = data?.email || toAuthEmail(cleaned);
+  }
+  await sendPasswordResetEmail(auth, email);
 }
