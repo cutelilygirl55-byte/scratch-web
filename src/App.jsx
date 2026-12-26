@@ -5,6 +5,7 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AuthModal from './components/AuthModal';
 import HomePage from './pages/HomePage';
+import JoinPage from './pages/JoinPage';
 import EditorPage from './pages/EditorPage';
 import ProjectPreviewPage from './pages/ProjectPreviewPage';
 import ExploreSearchPage from './pages/ExploreSearchPage';
@@ -31,6 +32,9 @@ export default function App() {
       <BrowserRouter>
         <AuthModal />
         <Routes>
+          {/* Full-screen Join Scratch flow */}
+          <Route path="/join" element={<JoinPage />} />
+
           {/* Full-screen Scratch 3.0 IDE routes (has its own official Scratch menu bar) */}
           <Route path="/projects/editor" element={<EditorPage />} />
           <Route path="/create" element={<EditorPage />} />

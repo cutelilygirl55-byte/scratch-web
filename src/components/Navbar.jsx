@@ -191,14 +191,13 @@ export default function Navbar() {
               </>
             ) : (
               <>
-                <button
-                  type="button"
+                <Link
+                  to="/join"
                   id="nav-join-btn"
                   className="nav-auth-btn"
-                  onClick={() => requireSignIn('join')}
                 >
                   Join Scratch
-                </button>
+                </Link>
                 <button
                   type="button"
                   id="nav-signin-btn"
