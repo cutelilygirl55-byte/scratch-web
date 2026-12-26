@@ -152,6 +152,74 @@ app.post('/api/auth/register-username', async (req, res) => {
   }
 });
 
+app.post('/api/auth/send-verification', async (req, res) => {
+  try {
+    const caller = await verifyBearerToken(req);
+    if (!caller) return res.status(401).json({ error: 'Unauthorized' });
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({ error: 'Email service not configured.' });
+    }
+    const requestedEmail = String(req.body?.newEmail || '').trim().toLowerCase();
+    const targetEmail = requestedEmail && requestedEmail.includes('@') ? requestedEmail : caller.email;
+    if (!targetEmail || !targetEmail.includes('@') || targetEmail.endsWith('@scratch-web.local')) {
+      return res.status(400).json({ error: 'Please set a real email address first.' });
+    }
+
+    const origin = req.headers.origin || 'https://scratch.cloud.run';
+    let verifyLink;
+    if (requestedEmail && requestedEmail !== caller.email) {
+      verifyLink = await adminAuth.generateVerifyAndChangeEmailLink(caller.email, requestedEmail, {
+        url: origin
+      });
+    } else {
+      verifyLink = await adminAuth.generateEmailVerificationLink(targetEmail, {
+        url: origin
+      });
+    }
+
+    const fromAddr = process.env.RESEND_FROM || 'Scratch Web <onboarding@resend.dev>';
+    const resendRes = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: fromAddr,
+        to: [targetEmail],
+        subject: 'Confirm your email address',
+        html: `
+          <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #d9d9d9; border-radius: 10px; overflow: hidden;">
+            <div style="background: #855cd6; padding: 18px 24px; color: #ffffff; font-size: 20px; font-weight: 700;">
+              Confirm your email
+            </div>
+            <div style="padding: 24px; color: #575e75; line-height: 1.6;">
+              <p>Hi ${caller.name || 'Scratcher'},</p>
+              <p>Click the button below to confirm your email address (<strong>${targetEmail}</strong>):</p>
+              <p style="margin: 24px 0;">
+                <a href="${verifyLink}" style="background: #855cd6; color: #ffffff; text-decoration: none; padding: 12px 22px; border-radius: 6px; font-weight: 700; display: inline-block;">
+                  Confirm my email address
+                </a>
+              </p>
+              <p style="font-size: 13px; color: #8a8fa3;">If you didn't request this, you can safely ignore this email.</p>
+            </div>
+          </div>
+        `
+      })
+    });
+    const resendJson = await resendRes.json().catch(() => ({}));
+    if (!resendRes.ok) {
+      return res.status(resendRes.status).json({
+        error: resendJson.message || 'Resend rejected the email.'
+      });
+    }
+    return res.json({ ok: true, id: resendJson.id });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
 // Public read-only endpoints backed directly by Firestore for signed-out visitors
 app.get('/api/public/catalog', async (_req, res) => {
   try {

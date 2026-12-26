@@ -142,7 +142,15 @@ export async function signUpWithUsernamePassword(username, password, realEmail =
   }
   if (realEmail && realEmail.includes('@')) {
     try {
-      await sendEmailVerification(cred.user);
+      const token = await cred.user.getIdToken();
+      await fetch('/api/auth/send-verification', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({})
+      });
     } catch {
       // Non-blocking
     }
@@ -152,7 +160,17 @@ export async function signUpWithUsernamePassword(username, password, realEmail =
 
 export async function resendVerificationEmail() {
   if (!auth.currentUser) throw new Error('Not signed in');
-  await sendEmailVerification(auth.currentUser);
+  const token = await auth.currentUser.getIdToken();
+  const res = await fetch('/api/auth/send-verification', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify({})
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || 'Could not send verification email.');
 }
 
 export async function sendPasswordResetForUser(usernameOrEmail) {
@@ -180,7 +198,17 @@ export async function changeUserEmail(newEmail, currentPassword) {
   if (!user || !user.email) throw new Error('Please sign in first.');
   const cred = EmailAuthProvider.credential(user.email, currentPassword);
   await reauthenticateWithCredential(user, cred);
-  await verifyBeforeUpdateEmail(user, newEmail.trim().toLowerCase());
+  const token = await user.getIdToken();
+  const res = await fetch('/api/auth/send-verification', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify({ newEmail: newEmail.trim().toLowerCase() })
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || 'Could not send verification email.');
 }
 
 export async function deleteCurrentUserAccount() {
