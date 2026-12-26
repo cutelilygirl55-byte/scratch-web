@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useScratch } from '../context/ScratchContext';
 import {
   signInWithApplePopup,
@@ -22,7 +23,7 @@ function formatAuthError(err) {
     return 'Sign-in window was closed before finishing.';
   }
   if (code === 'auth/operation-not-allowed') {
-    return 'This sign-in provider needs to be enabled in Firebase Console (Apple Sign-In requires an Apple Developer Services ID).';
+    return 'Apple Sign-In needs an Apple Developer Services ID configured in Firebase Console.';
   }
   return err?.message || 'Unable to sign in right now.';
 }
@@ -31,12 +32,14 @@ export default function AuthModal() {
   const { authModalMode, openAuthModal, closeAuthModal } = useScratch();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     setError('');
     setPassword('');
+    setShowPassword(false);
   }, [authModalMode]);
 
   if (!authModalMode) return null;
@@ -76,24 +79,9 @@ export default function AuthModal() {
 
   return (
     <div className="modal-backdrop" onClick={closeAuthModal} role="dialog" aria-modal="true">
-      <div className="modal-card auth-modal-card" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-card-header auth-modal-header">
-          <div className="auth-modal-tabs">
-            <button
-              type="button"
-              className={`auth-tab-btn${!isJoin ? ' active' : ''}`}
-              onClick={() => openAuthModal('signin')}
-            >
-              Sign in
-            </button>
-            <button
-              type="button"
-              className={`auth-tab-btn${isJoin ? ' active' : ''}`}
-              onClick={() => openAuthModal('join')}
-            >
-              Join Scratch
-            </button>
-          </div>
+      <div className="modal-card scratch-auth-card" onClick={(e) => e.stopPropagation()}>
+        <div className="scratch-auth-header">
+          <img src="/images/logo_sm.png" alt="Scratch" className="scratch-auth-logo" />
           <button
             type="button"
             className="auth-modal-close"
@@ -104,14 +92,21 @@ export default function AuthModal() {
           </button>
         </div>
 
-        <div className="modal-card-body auth-modal-body">
+        <div className="scratch-auth-body">
+          <h2 className="scratch-auth-title">{isJoin ? 'Join Scratch' : 'Sign in'}</h2>
+          {isJoin && (
+            <p className="scratch-auth-sub">
+              Create projects, share ideas, and make friends. It&apos;s free!
+            </p>
+          )}
+
           <form onSubmit={handleSubmit} className="auth-form">
             <label className="auth-field">
-              <span>{isJoin ? 'Create a username' : 'Username or email'}</span>
+              <span>{isJoin ? 'Create a username' : 'Username'}</span>
               <input
                 type="text"
                 autoComplete="username"
-                placeholder={isJoin ? 'e.g. coolcat99' : 'Username'}
+                placeholder={isJoin ? "Don't use your real name" : 'Username'}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
@@ -120,9 +115,9 @@ export default function AuthModal() {
             </label>
 
             <label className="auth-field">
-              <span>Password</span>
+              <span>{isJoin ? 'Create a password' : 'Password'}</span>
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 autoComplete={isJoin ? 'new-password' : 'current-password'}
                 placeholder="At least 6 characters"
                 value={password}
@@ -132,11 +127,27 @@ export default function AuthModal() {
               />
             </label>
 
+            <label className="scratch-show-pw">
+              <input
+                type="checkbox"
+                checked={showPassword}
+                onChange={(e) => setShowPassword(e.target.checked)}
+              />
+              <span>Show password</span>
+            </label>
+
             {error && <div className="auth-error-msg">{error}</div>}
 
-            <button type="submit" className="btn-scratch btn-purple auth-submit-btn" disabled={busy}>
-              {busy ? 'Please wait…' : isJoin ? 'Create Account' : 'Sign in'}
-            </button>
+            <div className="scratch-auth-actions">
+              <button type="submit" className="btn-scratch btn-purple auth-submit-btn" disabled={busy}>
+                {busy ? 'Please wait…' : isJoin ? 'Create Your Account' : 'Sign in'}
+              </button>
+              {!isJoin && (
+                <Link to="/about" className="scratch-need-help" onClick={closeAuthModal}>
+                  Need Help?
+                </Link>
+              )}
+            </div>
           </form>
 
           <div className="auth-divider">
@@ -160,6 +171,24 @@ export default function AuthModal() {
             >
               <span>&#63743; Continue with Apple</span>
             </button>
+          </div>
+
+          <div className="scratch-auth-switch">
+            {isJoin ? (
+              <>
+                Already have an account?{' '}
+                <button type="button" onClick={() => openAuthModal('signin')}>
+                  Sign in
+                </button>
+              </>
+            ) : (
+              <>
+                New to Scratch?{' '}
+                <button type="button" onClick={() => openAuthModal('join')}>
+                  Join Scratch
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>

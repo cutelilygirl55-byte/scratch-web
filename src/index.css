@@ -1478,12 +1478,9 @@ a:hover{text-decoration:underline;color:#855cd6}
   text-decoration: none;
 }
 .scratch-navbar .nav-dropdown-item,
-.scratch-navbar .nav-dropdown-item:visited {
-  color: #575e75;
-  text-decoration: none;
-}
+.scratch-navbar .nav-dropdown-item:visited,
 .scratch-navbar .nav-dropdown-item:hover {
-  color: #ffffff;
+  color: #ffffff !important;
   text-decoration: none;
 }
 a.btn-scratch,
@@ -1761,4 +1758,79 @@ a.splash-subcard:hover {
 }
 .auth-apple-btn:hover {
   background: #1f1f1f;
+}
+
+/* ===== Scratch-style Sign in / Join Scratch modal ===== */
+.scratch-auth-card {
+  max-width: 420px;
+  width: 92vw;
+  border-radius: 10px;
+  overflow: hidden;
+  border: none;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+.scratch-auth-header {
+  background: #855cd6;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.scratch-auth-logo {
+  height: 28px;
+  display: block;
+}
+.scratch-auth-body {
+  padding: 24px 28px 26px;
+  background: #ffffff;
+}
+.scratch-auth-title {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #575e75;
+}
+.scratch-auth-sub {
+  margin: 0 0 18px;
+  font-size: 0.9rem;
+  color: #575e75;
+}
+.scratch-show-pw {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: #575e75;
+  cursor: pointer;
+}
+.scratch-auth-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+}
+.scratch-need-help {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #855cd6;
+  white-space: nowrap;
+}
+.scratch-auth-switch {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 0.88rem;
+  color: #575e75;
+}
+.scratch-auth-switch button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #855cd6;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.scratch-auth-switch button:hover {
+  text-decoration: underline;
 }
