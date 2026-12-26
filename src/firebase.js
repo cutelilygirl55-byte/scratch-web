@@ -1,5 +1,13 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword,
+  getAuth,
+  GoogleAuthProvider,
+  OAuthProvider,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  updateProfile
+} from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
@@ -63,5 +71,42 @@ export async function signInWithGooglePopup() {
   if (normalizeLocalhostForAuth()) return null;
   const provider = new GoogleAuthProvider();
   const cred = await signInWithPopup(auth, provider);
+  return cred.user;
+}
+
+export async function signInWithApplePopup() {
+  if (normalizeLocalhostForAuth()) return null;
+  const provider = new OAuthProvider('apple.com');
+  provider.addScope('email');
+  provider.addScope('name');
+  const cred = await signInWithPopup(auth, provider);
+  return cred.user;
+}
+
+function toAuthEmail(usernameOrEmail) {
+  const cleaned = String(usernameOrEmail || '').trim();
+  if (cleaned.includes('@')) return cleaned.toLowerCase();
+  const safe = cleaned.toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  if (!safe) throw new Error('Please enter a valid username.');
+  return `${safe}@scratch-web.local`;
+}
+
+export async function signInWithUsernamePassword(usernameOrEmail, password) {
+  const email = toAuthEmail(usernameOrEmail);
+  const cred = await signInWithEmailAndPassword(auth, email, password);
+  return cred.user;
+}
+
+export async function signUpWithUsernamePassword(username, password) {
+  const displayName = String(username || '').trim().replace(/\s+/g, '');
+  if (displayName.length < 3) {
+    throw new Error('Username must be at least 3 characters.');
+  }
+  if (!password || password.length < 6) {
+    throw new Error('Password must be at least 6 characters.');
+  }
+  const email = toAuthEmail(displayName);
+  const cred = await createUserWithEmailAndPassword(auth, email, password);
+  await updateProfile(cred.user, { displayName });
   return cred.user;
 }

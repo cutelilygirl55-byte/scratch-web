@@ -195,7 +195,7 @@ export default function Navbar() {
                   type="button"
                   id="nav-join-btn"
                   className="nav-auth-btn"
-                  onClick={requireSignIn}
+                  onClick={() => requireSignIn('join')}
                 >
                   Join Scratch
                 </button>
@@ -203,7 +203,7 @@ export default function Navbar() {
                   type="button"
                   id="nav-signin-btn"
                   className="nav-auth-btn"
-                  onClick={requireSignIn}
+                  onClick={() => requireSignIn('signin')}
                 >
                   Sign in
                 </button>

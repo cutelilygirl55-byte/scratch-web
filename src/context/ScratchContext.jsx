@@ -29,6 +29,7 @@ export function ScratchProvider({ children }) {
   const [authReady, setAuthReady] = useState(false);
   const [userProfile, setUserProfile] = useState(null);
   const [authBanner, setAuthBanner] = useState(null);
+  const [authModalMode, setAuthModalMode] = useState(null); // null | 'signin' | 'join'
   const [classicBlueNav, setClassicBlueNav] = useState(false);
 
   const [publicProjects, setPublicProjects] = useState([]);
@@ -205,42 +206,18 @@ export function ScratchProvider({ children }) {
     };
   }, [refreshPublicCatalogHttp]);
 
-  const requireSignIn = useCallback(async () => {
+  const openAuthModal = useCallback((mode = 'signin') => {
+    setAuthModalMode(mode);
+  }, []);
+
+  const closeAuthModal = useCallback(() => {
+    setAuthModalMode(null);
+  }, []);
+
+  const requireSignIn = useCallback(async (mode = 'signin') => {
     if (auth.currentUser) return auth.currentUser;
-    if (isEmbeddedIframe()) {
-      setAuthBanner({
-        message: 'Google Sign-In opens in a standalone browser tab rather than an embedded preview.',
-        showStandaloneLink: true
-      });
-    }
-    try {
-      const user = await signInWithGooglePopup();
-      setAuthBanner(null);
-      return user;
-    } catch (err) {
-      const code = err?.code || '';
-      if (
-        code === 'auth/popup-blocked' ||
-        code === 'auth/popup-closed-by-user' ||
-        code === 'auth/cancelled-popup-request' ||
-        code === 'auth/unauthorized-domain' ||
-        isEmbeddedIframe()
-      ) {
-        setAuthBanner({
-          message:
-            code === 'auth/unauthorized-domain'
-              ? 'Sign-in domain is still propagating (wait ~60s and reload) or open in a full browser tab.'
-              : 'Sign-in popup was blocked or closed. Open in a full browser tab to sign in with Google.',
-          showStandaloneLink: true
-        });
-      } else {
-        setAuthBanner({
-          message: err?.message || 'Unable to sign in right now.',
-          showStandaloneLink: true
-        });
-      }
-      return null;
-    }
+    setAuthModalMode(mode === 'join' ? 'join' : 'signin');
+    return null;
   }, []);
 
   const handleSignOut = useCallback(async () => {
@@ -548,6 +525,9 @@ export function ScratchProvider({ children }) {
         userProfile,
         authBanner,
         setAuthBanner,
+        authModalMode,
+        openAuthModal,
+        closeAuthModal,
         classicBlueNav,
         setClassicBlueNav,
         publicProjects,
