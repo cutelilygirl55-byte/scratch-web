@@ -1,14 +1,19 @@
 import { initializeApp } from 'firebase/app';
 import {
   createUserWithEmailAndPassword,
+  deleteUser,
+  EmailAuthProvider,
   getAuth,
   GoogleAuthProvider,
   OAuthProvider,
+  reauthenticateWithCredential,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
-  updateProfile
+  updatePassword,
+  updateProfile,
+  verifyBeforeUpdateEmail
 } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -160,4 +165,26 @@ export async function sendPasswordResetForUser(usernameOrEmail) {
     email = data?.email || toAuthEmail(cleaned);
   }
   await sendPasswordResetEmail(auth, email);
+}
+
+export async function changeUserPassword(oldPassword, newPassword) {
+  const user = auth.currentUser;
+  if (!user || !user.email) throw new Error('Please sign in first.');
+  const cred = EmailAuthProvider.credential(user.email, oldPassword);
+  await reauthenticateWithCredential(user, cred);
+  await updatePassword(user, newPassword);
+}
+
+export async function changeUserEmail(newEmail, currentPassword) {
+  const user = auth.currentUser;
+  if (!user || !user.email) throw new Error('Please sign in first.');
+  const cred = EmailAuthProvider.credential(user.email, currentPassword);
+  await reauthenticateWithCredential(user, cred);
+  await verifyBeforeUpdateEmail(user, newEmail.trim().toLowerCase());
+}
+
+export async function deleteCurrentUserAccount() {
+  const user = auth.currentUser;
+  if (!user) throw new Error('Not signed in.');
+  await deleteUser(user);
 }

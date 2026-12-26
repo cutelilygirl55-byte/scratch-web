@@ -12,6 +12,7 @@ import ExploreSearchPage from './pages/ExploreSearchPage';
 import StudioPage from './pages/StudioPage';
 import IdeasPage from './pages/IdeasPage';
 import MyStuffPage from './pages/MyStuffPage';
+import AccountSettingsPage from './pages/AccountSettingsPage';
 import { InfoPage, MessagesPage, ProfilePage } from './pages/ProfileMessagesInfoPages';
 
 function SiteShell() {
@@ -49,6 +50,7 @@ export default function App() {
             <Route path="/studios/:id" element={<StudioPage />} />
             <Route path="/ideas" element={<IdeasPage />} />
             <Route path="/mystuff" element={<MyStuffPage />} />
+            <Route path="/accounts/settings" element={<AccountSettingsPage />} />
             <Route path="/users/:id" element={<ProfilePage />} />
             <Route path="/messages" element={<MessagesPage />} />
             <Route path="/about" element={<InfoPage />} />

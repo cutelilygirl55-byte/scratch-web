@@ -171,11 +171,11 @@ export default function Navbar() {
                         My Stuff
                       </Link>
                       <Link
-                        to="/messages"
+                        to="/accounts/settings"
                         className="nav-dropdown-item"
                         onClick={() => setMenuOpen(false)}
                       >
-                        Messages {unreadMessageCount > 0 ? `(${unreadMessageCount})` : ''}
+                        Account settings
                       </Link>
                       <div className="nav-dropdown-divider" />
                       <button
