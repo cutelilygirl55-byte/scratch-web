@@ -2047,3 +2047,11 @@ a.splash-subcard:hover {
 .join-next-bar:hover {
   background: #764bc9;
 }
+
+/* Align Join Scratch link and Sign in button in navbar */
+.nav-auth-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 50px;
+  line-height: 1;
+}

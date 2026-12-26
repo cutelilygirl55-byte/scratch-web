@@ -199,28 +199,6 @@ export default function JoinPage() {
                 </label>
 
                 {error && <div className="auth-error-msg" style={{ marginTop: 12 }}>{error}</div>}
-
-                <div className="auth-divider" style={{ margin: '18px 0 12px' }}>
-                  <span>or</span>
-                </div>
-                <div className="join-oauth-row">
-                  <button
-                    type="button"
-                    className="auth-provider-btn auth-google-btn"
-                    onClick={() => handleOAuth(signInWithGooglePopup)}
-                    disabled={busy}
-                  >
-                    Continue with Google
-                  </button>
-                  <button
-                    type="button"
-                    className="auth-provider-btn auth-apple-btn"
-                    onClick={() => handleOAuth(signInWithApplePopup)}
-                    disabled={busy}
-                  >
-                    &#63743; Continue with Apple
-                  </button>
-                </div>
               </div>
 
               <button type="submit" className="join-next-bar" disabled={busy}>
